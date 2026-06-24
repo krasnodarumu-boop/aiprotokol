@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 Анализатор протоколов испытаний v3.0</title>
+    <style>
+        /* ===== БАЗОВЫЕ СТИЛИ ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ===== ШАПКА ===== */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            padding: 30px 40px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header h1 small {
+            font-size: 14px;
+            font-weight: 400;
+            opacity: 0.8;
+            display: block;
+            margin-top: 4px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .badge-ai-on {
+            background: #6c5ce7;
+            color: white;
+        }
+
+        .badge-ai-off {
+            background: #555;
+            color: #ccc;
+        }
+
+        .badge-ai-error {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .badge-crops {
+            background: #00b894;
+            color: white;
+        }
+
+        .badge-ocr {
+            background: #f39c12;
+            color: white;
+        }
+
+        .badge-version {
+            background: #6c5ce7;
+            color: white;
+        }
+
+        /* ===== ЗОНЫ ЗАГРУЗКИ ===== */
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-zone {
+            background: white;
+            border: 2px dashed #d0d5dd;
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            border-color: #0f3460;
+            background: #f8f9ff;
+        }
+
+        .upload-zone.dragover {
+            border-color: #6c5ce7;
+            background: #f0edff;
+        }
+
+        .upload-zone .icon {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .upload-zone h3 {
+            font-size: 18px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+
+        .upload-zone p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .upload-zone small {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        .upload-zone input[type="file"] {
+            display: none;
+        }
+
+        .upload-zone .file-list {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .upload-zone .file-tag {
+            background: #e8f0fe;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #1a1a2e;
+        }
+
+        /* ===== КНОПКА ОЧИСТКИ ===== */
+        .clear-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #c0392b;
+        }
+
+        /* ===== ЗАГРУЗКА ===== */
+        #loading {
+            display: none;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e8f0fe;
+            border-top-color: #0f3460;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #loading p {
+            color: #1a1a2e;
+            font-size: 16px;
+        }
+
+        #loading .progress {
+            color: #6b7280;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        /* ===== РЕЗУЛЬТАТЫ ===== */
+        #result {
+            display: none;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .result-card.passed {
+            border-left: 5px solid #00b894;
+        }
+
+        .result-card.failed {
+            border-left: 5px solid #e74c3c;
+        }
+
+        .result-card.warning {
+            border-left: 5px solid #f39c12;
+        }
+
+        /* ===== СТАТУС ===== */
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 24px;
+            border-radius: 24px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .status-badge.passed {
+            background: #d5f5e3;
+            color: #1a7a4a;
+        }
+
+        .status-badge.failed {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        .status-badge.warning {
+            background: #fdebd0;
+            color: #935e38;
+        }
+
+        .status-badge .ai-tag {
+            font-size: 12px;
+            background: #6c5ce7;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+
+        /* ===== СТАТИСТИКА ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 14px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-item .number {
+            font-size: 28px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-item .label {
+            font-size: 12px;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-item.total .number { color: #1a1a2e; }
+        .stat-item.passed .number { color: #00b894; }
+        .stat-item.failed .number { color: #e74c3c; }
+        .stat-item.warning .number { color: #f39c12; }
+
+        /* ===== ИНФО-СЕТКА ===== */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background: #f8f9fa;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+        }
+
+        @media (max-width: 600px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-item {
+            display: flex;
+            gap: 8px;
+        }
+
+        .info-item .label {
+            font-weight: 600;
+            color: #6b7280;
+            min-width: 100px;
+        }
+
+        .info-item .value {
+            color: #1a1a2e;
+        }
+
+        /* ===== ФАЙЛЫ ===== */
+        .file-list-horizontal {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 8px 0 12px;
+        }
+
+        .file-tag-blue {
+            background: #e8f0fe;
+            padding: 4px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            color: #0f3460;
+        }
+
+        /* ===== ВКЛАДКИ ===== */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+
+        .tab-btn {
+            padding: 8px 18px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .tab-btn:hover {
+            border-color: #0f3460;
+            background: #f8f9ff;
+        }
+
+        .tab-btn.active {
+            border-color: #0f3460;
+            background: #e8f0fe;
+            color: #0f3460;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== ТАБЛИЦА ПРОВЕРОК ===== */
+        .checks-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin: 12px 0;
+        }
+
+        .checks-table th {
+            background: #f8f9fa;
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 2px solid #e5e7eb;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .checks-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f3f4f6;
+            vertical-align: top;
+        }
+
+        .checks-table .status-icon {
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .checks-table .suggestion {
+            color: #6b7280;
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        /* ===== ПАРАМЕТРЫ ===== */
+        .params-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 8px 0 12px;
+        }
+
+        .param-tag {
+            padding: 4px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            background: #d5f5e3;
+            color: #1a7a4a;
+        }
+
+        .param-tag.missing {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        .param-tag.uncertainty-ok {
+            background: #d5f5e3;
+            color: #1a7a4a;
+        }
+
+        .param-tag.uncertainty-fail {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        .param-tag.limit-exceeded {
+            background: #fadbd8;
+            color: #922b21;
+            font-weight: 600;
+        }
+
+        .param-tag.limit-ok {
+            background: #d5f5e3;
+            color: #1a7a4a;
+        }
+
+        .param-tag.group-tag {
+            background: #e8f0fe;
+            color: #0f3460;
+        }
+
+        .param-tag.pesticide-tag {
+            background: #f0edff;
+            color: #4a3f7a;
+        }
+
+        /* ===== AI-БЛОК ===== */
+        .ai-block {
+            background: #f0edff;
+            padding: 16px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #6c5ce7;
+            margin: 12px 0;
+        }
+
+        .ai-block h4 {
+            color: #4a3f7a;
+            margin-bottom: 6px;
+        }
+
+        .ai-block p {
+            color: #2d2a4a;
+        }
+
+        /* ===== РЕКОМЕНДАЦИИ ===== */
+        .suggestions-list {
+            background: #e8f0fe;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+        }
+
+        .suggestions-list h4 {
+            color: #0f3460;
+            margin-bottom: 8px;
+        }
+
+        .suggestions-list ul {
+            padding-left: 20px;
+        }
+
+        .suggestions-list li {
+            padding: 4px 0;
+            color: #1a1a2e;
+        }
+
+        /* ===== ОШИБКА ===== */
+        .error-box {
+            background: #fdf0f0;
+            padding: 16px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #e74c3c;
+            margin: 12px 0;
+        }
+
+        .error-box h4 {
+            color: #922b21;
+            margin-bottom: 4px;
+        }
+
+        /* ===== ПРОВЕРКА ПОГРЕШНОСТИ ===== */
+        .uncertainty-section {
+            background: #f8f9fa;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+            border-left: 4px solid #0f3460;
+        }
+
+        .uncertainty-section h4 {
+            color: #0f3460;
+            margin-bottom: 8px;
+        }
+
+        .uncertainty-violation {
+            background: #fdf0f0;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border-left: 3px solid #e74c3c;
+            margin: 6px 0;
+        }
+
+        .uncertainty-ok {
+            background: #d5f5e3;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border-left: 3px solid #00b894;
+            margin: 6px 0;
+        }
+
+        .uncertainty-violation .gost-ref {
+            font-size: 12px;
+            color: #888;
+            display: block;
+            margin-top: 4px;
+        }
+
+        /* ===== ПРОВЕРКА ЛИМИТОВ ===== */
+        .limit-section {
+            background: #f8f9fa;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .limit-section h4 {
+            color: #0f3460;
+            margin-bottom: 8px;
+        }
+
+        .limit-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin: 4px 0;
+            background: white;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .limit-item.exceeded {
+            border-left: 3px solid #e74c3c;
+            background: #fdf0f0;
+        }
+
+        .limit-item.passed {
+            border-left: 3px solid #00b894;
+            background: #f0fdf4;
+        }
+
+        .limit-item .param-name {
+            font-weight: 600;
+        }
+
+        .limit-item .param-value {
+            font-weight: 600;
+        }
+
+        .limit-item .param-limit {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        /* ===== ПЕСТИЦИДЫ ===== */
+        .pesticide-section {
+            background: #f8f9fa;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+            border-left: 4px solid #6c5ce7;
+        }
+
+        .pesticide-section h4 {
+            color: #4a3f7a;
+            margin-bottom: 8px;
+        }
+
+        .pesticide-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin: 4px 0;
+            background: white;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-left: 3px solid #6c5ce7;
+        }
+
+        .pesticide-item .pest-name {
+            font-weight: 600;
+        }
+
+        .pesticide-item .pest-group {
+            font-size: 13px;
+            color: #6c5ce7;
+        }
+
+        .pesticide-item .pest-limit {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        /* ===== ГРУППЫ ===== */
+        .groups-section {
+            background: #f8f9fa;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+            border-left: 4px solid #00b894;
+        }
+
+        .groups-section h4 {
+            color: #0f3460;
+            margin-bottom: 8px;
+        }
+
+        .groups-missing {
+            background: #fdebd0;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 3px solid #f39c12;
+        }
+
+        /* ===== МЕТОДИЧЕСКИЕ РЕКОМЕНДАЦИИ ===== */
+        .method-rec-section {
+            background: #f0f4ff;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+            border-left: 4px solid #0f3460;
+        }
+
+        .method-rec-section h4 {
+            color: #0f3460;
+            margin-bottom: 8px;
+        }
+
+        .method-rec-item {
+            padding: 6px 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        .method-rec-item:last-child {
+            border-bottom: none;
+        }
+
+        .method-rec-item .std {
+            font-weight: 600;
+            color: #0f3460;
+        }
+
+        .method-rec-item .note {
+            color: #555;
+            display: block;
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        /* ===== ПАРСИНГ ЗНАЧЕНИЙ ===== */
+        .parsed-values-section {
+            background: #f8f9fa;
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 12px 0;
+            border-left: 4px solid #0f3460;
+        }
+
+        .parsed-values-section h4 {
+            color: #0f3460;
+            margin-bottom: 8px;
+        }
+
+        .parsed-value-item {
+            display: flex;
+            gap: 12px;
+            padding: 4px 0;
+            font-size: 14px;
+            flex-wrap: wrap;
+        }
+
+        .parsed-value-item .pname {
+            font-weight: 600;
+            min-width: 120px;
+        }
+
+        .parsed-value-item .pvalue {
+            color: #0f3460;
+        }
+
+        .parsed-value-item .punit {
+            color: #6b7280;
+        }
+
+        .parsed-value-item .puncertainty {
+            color: #f39c12;
+            font-size: 12px;
+        }
+
+        /* ===== OCR БАДЖ ===== */
+        .ocr-badge {
+            background: #f39c12;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        /* ===== ПОДВАЛ ===== */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #9ca3af;
+            font-size: 13px;
+            border-top: 1px solid #e5e7eb;
+            margin-top: 30px;
+        }
+
+        /* ===== АНИМАЦИИ ===== */
+        .fade-in {
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== СКРОЛЛ ===== */
+        .scrollable {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .scrollable::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollable::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .scrollable::-webkit-scrollbar-thumb {
+            background: #c1c7cd;
+            border-radius: 10px;
+        }
+
+        .scrollable::-webkit-scrollbar-thumb:hover {
+            background: #a0a7ae;
+        }
+
+        /* ===== РЕСПОНСИВ ===== */
+        @media (max-width: 600px) {
+            .header {
+                padding: 20px;
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .header-actions {
+                justify-content: center;
+            }
+
+            .result-card {
+                padding: 16px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .checks-table {
+                font-size: 12px;
+            }
+
+            .checks-table th,
+            .checks-table td {
+                padding: 6px 8px;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .limit-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- ===== ШАПКА ===== -->
+        <header class="header">
+            <div>
+                <h1>
+                    🧠 Анализатор протоколов испытаний
+                    <small>Полная проверка по ТР ТС 015/2011 и Решению №134</small>
+                </h1>
+            </div>
+            <div class="header-actions">
+                <span class="badge badge-version">📋 v3.0</span>
+                <span class="badge badge-crops">🌾 14 культур</span>
+                <span class="badge badge-ocr" id="ocrStatusBadge">🔍 OCR: готов</span>
+                <span class="badge" id="aiStatusBadge">🤖 AI: проверка...</span>
+                <button class="clear-btn" onclick="clearAll()">🗑️ Очистить всё</button>
+            </div>
+        </header>
+
+        <!-- ===== ЗОНЫ ЗАГРУЗКИ ===== -->
+        <div class="upload-grid">
+
+            <!-- Одиночная загрузка -->
+            <div class="upload-zone" id="singleZone">
+                <span class="icon">📄</span>
+                <h3>Загрузить один протокол</h3>
+                <p>Нажмите или перетащите PDF-файл</p>
+                <small>Максимум 50 МБ (с поддержкой OCR)</small>
+                <input type="file" id="singleFileInput" accept=".pdf">
+                <div class="file-list" id="singleFileList"></div>
+            </div>
+
+            <!-- Множественная загрузка -->
+            <div class="upload-zone" id="multiZone">
+                <span class="icon">📚</span>
+                <h3>Загрузить несколько протоколов</h3>
+                <p>Для объединения результатов из разных лабораторий</p>
+                <small>Выберите несколько PDF-файлов</small>
+                <input type="file" id="multiFileInput" accept=".pdf" multiple>
+                <div class="file-list" id="multiFileList"></div>
+            </div>
+
+        </div>
+
+        <!-- ===== ЗАГРУЗКА ===== -->
+        <div id="loading">
+            <div class="spinner"></div>
+            <p>🔄 Анализ протоколов...</p>
+            <div class="progress" id="progressInfo"></div>
+        </div>
+
+        <!-- ===== РЕЗУЛЬТАТЫ ===== -->
+        <div id="result"></div>
+
+        <!-- ===== ПОДВАЛ ===== -->
+        <div class="footer">
+            Версия 3.0.0 — Анализатор протоколов испытаний | Полная проверка по ТР ТС 015/2011 и Решению №134 | Проверка пестицидов | OCR поддержка
+        </div>
+
+    </div>
+
+    <script>
+        // ================================================================
+        //  КОНФИГУРАЦИЯ
+        // ================================================================
+
+        var API_BASE = '/api';
+
+        // ================================================================
+        //  DOM-ЭЛЕМЕНТЫ
+        // ================================================================
+
+        var singleZone = document.getElementById('singleZone');
+        var singleInput = document.getElementById('singleFileInput');
+        var singleFileList = document.getElementById('singleFileList');
+
+        var multiZone = document.getElementById('multiZone');
+        var multiInput = document.getElementById('multiFileInput');
+        var multiFileList = document.getElementById('multiFileList');
+
+        var loading = document.getElementById('loading');
+        var progressInfo = document.getElementById('progressInfo');
+        var resultDiv = document.getElementById('result');
+        var aiStatusBadge = document.getElementById('aiStatusBadge');
+        var ocrStatusBadge = document.getElementById('ocrStatusBadge');
+
+        var currentUploadId = null;
+
+        // ================================================================
+        //  ИНИЦИАЛИЗАЦИЯ
+        // ================================================================
+
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAIStatus();
+            setupUploadZones();
+        });
+
+        // ================================================================
+        //  ОЧИСТКА
+        // ================================================================
+
+        function clearAll() {
+            resultDiv.innerHTML = '';
+            resultDiv.style.display = 'none';
+            singleFileList.innerHTML = '';
+            multiFileList.innerHTML = '';
+            singleInput.value = '';
+            multiInput.value = '';
+            singleZone.classList.remove('dragover');
+            multiZone.classList.remove('dragover');
+            loading.style.display = 'none';
+            currentUploadId = null;
+            console.log('🧹 Всё очищено');
+        }
+
+        // ================================================================
+        //  ПРОВЕРКА СТАТУСА AI
+        // ================================================================
+
+        async function checkAIStatus() {
+            try {
+                var response = await fetch(API_BASE + '/status');
+                var data = await response.json();
+
+                if (data.ai_enabled) {
+                    aiStatusBadge.textContent = '🤖 AI: включен';
+                    aiStatusBadge.className = 'badge badge-ai-on';
+                } else {
+                    aiStatusBadge.textContent = '🤖 AI: отключен';
+                    aiStatusBadge.className = 'badge badge-ai-off';
+                }
+
+                if (data.features && data.features.includes('ocr_support')) {
+                    ocrStatusBadge.textContent = '🔍 OCR: включен';
+                    ocrStatusBadge.className = 'badge badge-ocr';
+                }
+
+                console.log('📊 Статус:', data);
+            } catch (err) {
+                aiStatusBadge.textContent = '🤖 AI: ошибка';
+                aiStatusBadge.className = 'badge badge-ai-error';
+                console.error('Ошибка проверки AI:', err);
+            }
+        }
+
+        // ================================================================
+        //  НАСТРОЙКА ЗОН ЗАГРУЗКИ
+        // ================================================================
+
+        function setupUploadZones() {
+            // ---- Одиночная ----
+            singleZone.addEventListener('click', function() {
+                clearAll();
+                singleInput.click();
+            });
+
+            singleZone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                singleZone.classList.add('dragover');
+            });
+
+            singleZone.addEventListener('dragleave', function() {
+                singleZone.classList.remove('dragover');
+            });
+
+            singleZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                singleZone.classList.remove('dragover');
+                clearAll();
+                var files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    singleInput.files = files;
+                    handleSingleUpload(files);
+                }
+            });
+
+            singleInput.addEventListener('change', function() {
+                if (singleInput.files.length > 0) {
+                    handleSingleUpload(singleInput.files);
+                }
+            });
+
+            // ---- Множественная ----
+            multiZone.addEventListener('click', function() {
+                clearAll();
+                multiInput.click();
+            });
+
+            multiZone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                multiZone.classList.add('dragover');
+            });
+
+            multiZone.addEventListener('dragleave', function() {
+                multiZone.classList.remove('dragover');
+            });
+
+            multiZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                multiZone.classList.remove('dragover');
+                clearAll();
+                var files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    multiInput.files = files;
+                    handleMultiUpload(files);
+                }
+            });
+
+            multiInput.addEventListener('change', function() {
+                if (multiInput.files.length > 0) {
+                    handleMultiUpload(multiInput.files);
+                }
+            });
+        }
+
+        // ================================================================
+        //  ОБРАБОТКА ЗАГРУЗКИ
+        // ================================================================
+
+        function showFileList(container, files) {
+            container.innerHTML = '';
+            for (var i = 0; i < files.length; i++) {
+                var tag = document.createElement('span');
+                tag.className = 'file-tag';
+                tag.textContent = files[i].name;
+                container.appendChild(tag);
+            }
+        }
+
+        // ---- Одиночная загрузка ----
+        async function handleSingleUpload(files) {
+            if (files.length === 0) return;
+
+            resultDiv.innerHTML = '';
+            resultDiv.style.display = 'none';
+
+            showFileList(singleFileList, files);
+
+            loading.style.display = 'block';
+            progressInfo.textContent = 'Загружаем и анализируем... (может занять до 30 сек при OCR)';
+
+            var formData = new FormData();
+            formData.append('pdf', files[0]);
+            formData.append('accredNumber', 'TEST-' + Date.now());
+            formData.append('pdfType', 'single');
+
+            try {
+                var response = await fetch(API_BASE + '/upload-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                var data = await response.json();
+
+                if (data.error) {
+                    loading.style.display = 'none';
+                    showError(data.error);
+                    return;
+                }
+
+                progressInfo.textContent = 'Получаем результаты...';
+                await new Promise(function(resolve) { setTimeout(resolve, 500); });
+
+                var resultResponse = await fetch(API_BASE + '/labs');
+                var labsData = await resultResponse.json();
+
+                loading.style.display = 'none';
+
+                if (labsData && labsData.length > 0) {
+                    var lab = labsData.find(function(l) { return l.accredNumber && l.accredNumber.startsWith('TEST-'); });
+                    if (lab) {
+                        var pdfs = lab.pdfs || [];
+                        if (pdfs.length > 0) {
+                            displayResult(pdfs[pdfs.length - 1]);
+                            return;
+                        }
+                    }
+                    if (labsData[0] && labsData[0].pdfs && labsData[0].pdfs.length > 0) {
+                        displayResult(labsData[0].pdfs[labsData[0].pdfs.length - 1]);
+                        return;
+                    }
+                }
+
+                showError('Результаты не найдены. Попробуйте загрузить снова.');
+
+            } catch (err) {
+                loading.style.display = 'none';
+                showError(err.message || 'Ошибка загрузки');
+            }
+        }
+
+        // ---- Множественная загрузка ----
+        async function handleMultiUpload(files) {
+            if (files.length === 0) return;
+
+            resultDiv.innerHTML = '';
+            resultDiv.style.display = 'none';
+
+            showFileList(multiFileList, files);
+
+            loading.style.display = 'block';
+            progressInfo.textContent = 'Загружаем ' + files.length + ' протоколов...';
+
+            var uploadPromises = [];
+
+            for (var i = 0; i < files.length; i++) {
+                var formData = new FormData();
+                formData.append('pdf', files[i]);
+                formData.append('accredNumber', 'TEST-MULTI-' + Date.now() + '-' + i);
+                formData.append('pdfType', 'multi');
+
+                progressInfo.textContent = 'Загружаем ' + (i+1) + '/' + files.length + ': ' + files[i].name;
+
+                var promise = fetch(API_BASE + '/upload-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+                uploadPromises.push(promise);
+
+                await new Promise(function(resolve) { setTimeout(resolve, 300); });
+            }
+
+            try {
+                await Promise.all(uploadPromises);
+
+                progressInfo.textContent = 'Получаем результаты...';
+                await new Promise(function(resolve) { setTimeout(resolve, 1000); });
+
+                var resultResponse = await fetch(API_BASE + '/labs');
+                var labsData = await resultResponse.json();
+
+                loading.style.display = 'none';
+
+                if (labsData && labsData.length > 0) {
+                    var multiLab = labsData.find(function(l) {
+                        return l.accredNumber && l.accredNumber.startsWith('TEST-MULTI-');
+                    });
+
+                    if (multiLab) {
+                        var allPdfs = multiLab.pdfs || [];
+                        if (allPdfs.length > 0) {
+                            displayMultiResult(allPdfs);
+                            return;
+                        }
+                    }
+
+                    var allPdfs = [];
+                    labsData.forEach(function(lab) {
+                        if (lab.pdfs) {
+                            lab.pdfs.forEach(function(pdf) {
+                                if (pdf.originalName) {
+                                    allPdfs.push(pdf);
+                                }
+                            });
+                        }
+                    });
+
+                    if (allPdfs.length > 0) {
+                        displayMultiResult(allPdfs);
+                        return;
+                    }
+                }
+
+                showError('Результаты не найдены. Попробуйте загрузить снова.');
+
+            } catch (err) {
+                loading.style.display = 'none';
+                showError(err.message || 'Ошибка загрузки');
+            }
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ РЕЗУЛЬТАТОВ
+        // ================================================================
+
+        function getStatusClass(status) {
+            if (status === 'passed' || status === 'соответствует') return 'passed';
+            if (status === 'failed' || status === 'не соответствует') return 'failed';
+            return 'warning';
+        }
+
+        function getStatusText(status) {
+            if (status === 'passed' || status === 'соответствует') return '✅ СООТВЕТСТВУЕТ';
+            if (status === 'failed' || status === 'не соответствует') return '❌ НЕ СООТВЕТСТВУЕТ';
+            return '⚠️ ТРЕБУЕТ ВНИМАНИЯ';
+        }
+
+        function safeGet(obj, path, defaultVal) {
+            var parts = path.split('.');
+            var result = obj;
+            for (var i = 0; i < parts.length; i++) {
+                if (result && result[parts[i]] !== undefined && result[parts[i]] !== null) {
+                    result = result[parts[i]];
+                } else {
+                    return defaultVal;
+                }
+            }
+            return result;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ ПАРСИНГА ЗНАЧЕНИЙ
+        // ================================================================
+
+        function displayParsedValues(parsedValues) {
+            if (!parsedValues || parsedValues.length === 0) return '';
+
+            var html = '<div class="parsed-values-section">';
+            html += '<h4>📊 Распознанные значения</h4>';
+            html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;">';
+
+            for (var i = 0; i < parsedValues.length; i++) {
+                var p = parsedValues[i];
+                html += '<div class="parsed-value-item">';
+                html += '<span class="pname">' + (p.parameter || p.name || '—') + '</span>';
+                html += '<span class="pvalue">' + (p.value || p.value) + '</span>';
+                html += '<span class="punit">' + (p.unit || '') + '</span>';
+                if (p.uncertainty) {
+                    html += '<span class="puncertainty">±' + p.uncertainty + '</span>';
+                }
+                html += '</div>';
+            }
+
+            html += '</div></div>';
+            return html;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ ПРОВЕРКИ ЛИМИТОВ
+        // ================================================================
+
+        function displayLimitViolations(limitViolations) {
+            if (!limitViolations || limitViolations.length === 0) return '';
+
+            var html = '<div class="limit-section">';
+            html += '<h4>⚠️ Превышения нормативов</h4>';
+
+            for (var i = 0; i < limitViolations.length; i++) {
+                var v = limitViolations[i];
+                html += '<div class="limit-item exceeded">';
+                html += '<span class="param-name">' + v.parameter + '</span>';
+                html += '<span class="param-value" style="color:#e74c3c;">' + v.value + ' ' + (v.unit || '') + '</span>';
+                html += '<span class="param-limit">Норма: ≤' + v.limit + ' ' + (v.unit || '') + '</span>';
+                html += '<span style="font-size:13px;color:#e74c3c;font-weight:600;">⚠️ ' + v.deviation + '%</span>';
+                if (v.uncertainty) {
+                    html += '<span style="font-size:12px;color:#888;">±' + v.uncertainty + '</span>';
+                }
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ ГРУПП ПОКАЗАТЕЛЕЙ
+        // ================================================================
+
+        function displayGroups(groupCoverage, missingGroups) {
+            var html = '';
+
+            if (groupCoverage && Object.keys(groupCoverage).length > 0) {
+                html += '<div class="groups-section">';
+                html += '<h4>📊 Группы показателей</h4>';
+                html += '<div class="params-container">';
+                for (var group in groupCoverage) {
+                    var count = groupCoverage[group].length;
+                    var groupName = group;
+                    // Красивое отображение названий групп
+                    var groupNames = {
+                        'toxic_elements': 'Токсичные элементы',
+                        'mycotoxins': 'Микотоксины',
+                        'pesticides': 'Пестициды',
+                        'radionuclides': 'Радионуклиды',
+                        'quality_indicators': 'Показатели качества',
+                        'technological_indicators': 'Технологические показатели'
+                    };
+                    if (groupNames[group]) groupName = groupNames[group];
+                    html += '<span class="param-tag group-tag">' + groupName + ' (' + count + ')</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (missingGroups && missingGroups.length > 0) {
+                html += '<div class="groups-missing">';
+                html += '<strong>⚠️ Отсутствуют методики для групп:</strong><div class="params-container">';
+                for (var i = 0; i < missingGroups.length; i++) {
+                    var mg = missingGroups[i];
+                    html += '<span class="param-tag missing">' + (mg.name || mg.group || 'неизвестно') + '</span>';
+                }
+                html += '</div>';
+                html += '<div style="font-size:13px;color:#6b7280;margin-top:4px;">Рекомендуется добавить соответствующие методики согласно Решению №134</div>';
+                html += '</div>';
+            }
+
+            return html;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ ПРОВЕРКИ ПЕСТИЦИДОВ
+        // ================================================================
+
+        function displayPesticides(pesticideChecks, purpose) {
+            if (!pesticideChecks || pesticideChecks.length === 0) return '';
+
+            var html = '<div class="pesticide-section">';
+            html += '<h4>🧪 Проверка пестицидов</h4>';
+
+            for (var i = 0; i < pesticideChecks.length; i++) {
+                var p = pesticideChecks[i];
+                var limit = p.purpose === 'food' ? p.info.max_limit_food : p.info.max_limit_feed;
+                html += '<div class="pesticide-item">';
+                html += '<span class="pest-name">' + p.parameter + '</span>';
+                html += '<span class="pest-group">' + (p.info.group || '') + '</span>';
+                html += '<span class="pest-limit">Норма: ≤' + limit + ' мг/кг</span>';
+                html += '<span style="font-size:12px;color:#888;">' + (p.info.description || '') + '</span>';
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ МЕТОДИЧЕСКИХ РЕКОМЕНДАЦИЙ
+        // ================================================================
+
+        function displayMethodRecommendations(recommendations) {
+            if (!recommendations || recommendations.length === 0) return '';
+
+            var html = '<div class="method-rec-section">';
+            html += '<h4>📋 Рекомендации по методикам</h4>';
+
+            for (var i = 0; i < recommendations.length; i++) {
+                var r = recommendations[i];
+                html += '<div class="method-rec-item">';
+                html += '<span class="std">' + r.standard + '</span>';
+                if (r.parameters && r.parameters.length > 0) {
+                    html += ' — ' + r.parameters.join(', ');
+                }
+                if (r.group) {
+                    html += ' <span style="font-size:12px;color:#6c5ce7;">[' + r.group + ']</span>';
+                }
+                if (r.note) {
+                    html += '<span class="note">' + r.note + '</span>';
+                }
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ ПРОВЕРКИ ПОГРЕШНОСТИ
+        // ================================================================
+
+        function displayUncertainty(uncertaintyData) {
+            if (!uncertaintyData) return '';
+
+            var html = '<div class="uncertainty-section">';
+            html += '<h4>📊 Проверка погрешности измерений</h4>';
+            html += '<p style="font-size:14px;color:#555;margin-bottom:8px;">' + (uncertaintyData.summary || 'Проверка выполнена') + '</p>';
+
+            if (uncertaintyData.results && uncertaintyData.results.length > 0) {
+                html += '<div style="margin:6px 0;"><strong>✅ Показатели с указанной погрешностью:</strong><div class="params-container">';
+                for (var i = 0; i < uncertaintyData.results.length; i++) {
+                    var r = uncertaintyData.results[i];
+                    var label = r.parameter + ' ✅';
+                    if (r.uncertainty) {
+                        label += ' ±' + r.uncertainty;
+                    }
+                    html += '<span class="param-tag uncertainty-ok">' + label + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (uncertaintyData.violations && uncertaintyData.violations.length > 0) {
+                html += '<div style="margin:8px 0;"><strong>❌ Нарушения:</strong>';
+                for (var i = 0; i < uncertaintyData.violations.length; i++) {
+                    var v = uncertaintyData.violations[i];
+                    html += '<div class="uncertainty-violation">';
+                    html += '<strong>' + v.parameter + '</strong>';
+                    if (v.parsedValue) {
+                        html += ' (значение: ' + v.parsedValue + ' ' + (v.unit || '') + ')';
+                    }
+                    html += '<div style="font-size:14px;">' + v.issue + '</div>';
+                    html += '<div style="font-size:13px;color:#555;margin-top:4px;">💡 ' + v.recommendation + '</div>';
+                    html += '<span class="gost-ref">📌 ' + v.gost + '</span>';
+                    html += '</div>';
+                }
+                html += '</div>';
+            }
+
+            if (uncertaintyData.warnings && uncertaintyData.warnings.length > 0) {
+                html += '<div style="margin:8px 0;"><strong>⚠️ Предупреждения:</strong>';
+                for (var i = 0; i < uncertaintyData.warnings.length; i++) {
+                    var w = uncertaintyData.warnings[i];
+                    html += '<div class="uncertainty-violation" style="border-left-color:#f39c12;background:#fdebd0;">';
+                    html += '<strong>' + w.parameter + '</strong>';
+                    html += '<div style="font-size:14px;">' + w.issue + '</div>';
+                    html += '<div style="font-size:13px;color:#555;margin-top:4px;">💡 ' + w.recommendation + '</div>';
+                    html += '</div>';
+                }
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // ================================================================
+        //  ОТОБРАЖЕНИЕ ОДНОГО РЕЗУЛЬТАТА
+        // ================================================================
+
+        function displayResult(data) {
+            var status = safeGet(data, 'status', 'warning');
+            var statusClass = getStatusClass(status);
+            var statusText = getStatusText(status);
+
+            var foundCount = safeGet(data, 'foundCount', 0);
+            var totalIndicators = safeGet(data, 'totalIndicators', 0);
+            var foundStandardsCount = safeGet(data, 'foundStandardsCount', 0);
+            var totalStandards = safeGet(data, 'totalStandards', 0);
+
+            var foundIndicators = safeGet(data, 'foundIndicators', []);
+            var missingIndicators = safeGet(data, 'missingIndicators', []);
+            var foundDetails = safeGet(data, 'foundDetails', []);
+            var foundStandards = safeGet(data, 'foundStandards', []);
+            var missingStandards = safeGet(data, 'missingStandards', []);
+            var standardsDetails = safeGet(data, 'standardsDetails', []);
+            var aiResult = safeGet(data, 'aiResult', null);
+            var detectedCrop = safeGet(data, 'detectedCrop', 'не определено');
+            var detectedPurpose = safeGet(data, 'detectedPurpose', 'не определено');
+            var uncertaintyCheck = safeGet(data, 'uncertaintyCheck', null);
+            var parsedValues = safeGet(data, 'parsedValues', []);
+            var limitViolations = safeGet(data, 'limitViolations', []);
+            var methodRecommendations = safeGet(data, 'methodRecommendations', []);
+            var pesticideChecks = safeGet(data, 'pesticideChecks', []);
+            var missingGroups = safeGet(data, 'missingGroups', []);
+            var groupCoverage = safeGet(data, 'groupCoverage', {});
+            var ocrUsed = safeGet(data, 'ocrUsed', false);
+            var protocolNumber = safeGet(data, 'protocolNumber', '');
+            var protocolDate = safeGet(data, 'protocolDate', '');
+
+            var html = '';
+            html += '<div class="result-card ' + statusClass + ' fade-in">';
+            html += '<div class="status-row">';
+            html += '<span class="status-badge ' + statusClass + '">';
+            html += statusText;
+            if (aiResult) {
+                html += '<span class="ai-tag">AI</span>';
+            }
+            if (ocrUsed) {
+                html += '<span class="ocr-badge">🔍 OCR</span>';
+            }
+            html += '</span>';
+            html += '<span style="font-size:13px;color:#6b7280;">' + new Date().toLocaleTimeString() + '</span>';
+            html += '</div>';
+
+            html += '<div class="info-grid">';
+            html += '<div class="info-item"><span class="label">📄 Протокол:</span><span class="value">' + safeGet(data, 'originalName', 'не указан') + '</span></div>';
+            if (protocolNumber) {
+                html += '<div class="info-item"><span class="label">🔢 № протокола:</span><span class="value">' + protocolNumber + '</span></div>';
+            }
+            if (protocolDate) {
+                html += '<div class="info-item"><span class="label">📅 Дата:</span><span class="value">' + protocolDate + '</span></div>';
+            }
+            html += '<div class="info-item"><span class="label">🌾 Культура:</span><span class="value">' + detectedCrop + '</span></div>';
+            html += '<div class="info-item"><span class="label">🎯 Цель:</span><span class="value">' + (detectedPurpose === 'food' ? 'Пищевые' : detectedPurpose === 'feed' ? 'Кормовые' : 'не указана') + '</span></div>';
+            html += '<div class="info-item"><span class="label">🔬 Метод:</span><span class="value">' + safeGet(data, 'extractionMethod', 'неизвестно') + (ocrUsed ? ' + OCR' : '') + '</span></div>';
+            html += '<div class="info-item"><span class="label">📊 Статус:</span><span class="value" style="font-weight:600;color:' + (statusClass === 'passed' ? '#00b894' : statusClass === 'failed' ? '#e74c3c' : '#f39c12') + ';">' + statusText + '</span></div>';
+            html += '</div>';
+
+            html += '<div class="stats-grid">';
+            html += '<div class="stat-item total"><span class="number">' + totalIndicators + '</span><span class="label">Всего показателей</span></div>';
+            html += '<div class="stat-item passed"><span class="number">' + foundCount + '</span><span class="label">✅ Найдено</span></div>';
+            html += '<div class="stat-item failed"><span class="number">' + (totalIndicators - foundCount) + '</span><span class="label">❌ Отсутствует</span></div>';
+            html += '<div class="stat-item warning"><span class="number">' + foundStandardsCount + '/' + totalStandards + '</span><span class="label">📚 ГОСТов</span></div>';
+            html += '</div>';
+
+            // Группы показателей
+            html += displayGroups(groupCoverage, missingGroups);
+
+            // Распознанные значения
+            if (parsedValues.length > 0) {
+                html += displayParsedValues(parsedValues);
+            }
+
+            // Превышения лимитов
+            if (limitViolations.length > 0) {
+                html += displayLimitViolations(limitViolations);
+            }
+
+            // Найденные показатели
+            if (foundIndicators.length > 0) {
+                html += '<div style="margin:12px 0;"><strong>✅ Найдены показатели:</strong><div class="params-container">';
+                for (var i = 0; i < foundIndicators.length; i++) {
+                    html += '<span class="param-tag">' + foundIndicators[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            // Отсутствующие показатели
+            if (missingIndicators.length > 0) {
+                html += '<div style="margin:12px 0;"><strong>❌ Отсутствуют:</strong><div class="params-container">';
+                for (var i = 0; i < missingIndicators.length; i++) {
+                    html += '<span class="param-tag missing">' + missingIndicators[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            // Найденные ГОСТы
+            if (foundStandards.length > 0) {
+                html += '<div style="margin:12px 0;"><strong>📚 Найдены ГОСТы:</strong><div class="params-container">';
+                for (var i = 0; i < foundStandards.length; i++) {
+                    html += '<span class="param-tag" style="background:#e8f0fe;color:#0f3460;">' + foundStandards[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            // Проверка пестицидов
+            if (pesticideChecks.length > 0) {
+                html += displayPesticides(pesticideChecks, detectedPurpose);
+            }
+
+            // Проверка погрешности
+            if (uncertaintyCheck) {
+                html += displayUncertainty(uncertaintyCheck);
+            }
+
+            // Методические рекомендации
+            if (methodRecommendations.length > 0) {
+                html += displayMethodRecommendations(methodRecommendations);
+            }
+
+            // AI-анализ
+            if (aiResult) {
+                html += '<div class="ai-block">';
+                html += '<h4>🤖 AI Заключение</h4>';
+                html += '<p>' + (aiResult.summary || 'Анализ выполнен') + '</p>';
+                if (aiResult.violations && aiResult.violations.length > 0) {
+                    html += '<div style="margin-top:8px;"><strong>Нарушения:</strong><ul style="padding-left:20px;margin-top:4px;">';
+                    for (var i = 0; i < aiResult.violations.length; i++) {
+                        var v = aiResult.violations[i];
+                        html += '<li>' + v.parameter + ': ' + v.issue + ' — ' + (v.recommendation || '') + '</li>';
+                    }
+                    html += '</ul></div>';
+                }
+                if (aiResult.recommendations && aiResult.recommendations.length > 0) {
+                    html += '<div style="margin-top:8px;"><strong>Рекомендации:</strong><ul style="padding-left:20px;margin-top:4px;">';
+                    for (var i = 0; i < aiResult.recommendations.length; i++) {
+                        html += '<li>' + aiResult.recommendations[i] + '</li>';
+                    }
+                    html += '</ul></div>';
+                }
+                html += '</div>';
+            }
+
+            // Детали проверок
+            if (foundDetails.length > 0 || standardsDetails.length > 0) {
+                html += '<details style="margin-top:12px;">';
+                html += '<summary style="cursor:pointer;font-weight:600;color:#0f3460;">📋 Детали проверок</summary>';
+                html += '<div class="scrollable" style="margin-top:8px;">';
+
+                if (foundDetails.length > 0) {
+                    html += '<table class="checks-table"><thead><tr><th>Показатель</th><th>Контекст</th>';
+                    if (parsedValues.length > 0) {
+                        html += '<th>Значение</th>';
+                    }
+                    html += '</tr></thead><tbody>';
+                    for (var i = 0; i < foundDetails.length; i++) {
+                        var d = foundDetails[i];
+                        html += '<tr>';
+                        html += '<td><strong>' + (d.name || '—') + '</strong></td>';
+                        html += '<td style="font-size:12px;color:#6b7280;max-width:400px;">' + ((d.context || '').substring(0, 200)) + ((d.context || '').length > 200 ? '...' : '') + '</td>';
+                        if (parsedValues.length > 0) {
+                            html += '<td>' + (d.parsedValue || '') + ' ' + (d.parsedUnit || '') + (d.uncertainty ? ' ±' + d.uncertainty : '') + '</td>';
+                        }
+                        html += '</tr>';
+                    }
+                    html += '</tbody></table>';
+                }
+
+                if (standardsDetails.length > 0) {
+                    html += '<table class="checks-table"><thead><tr><th>ГОСТ</th><th>Найден как</th><th>Контекст</th></tr></thead><tbody>';
+                    for (var i = 0; i < standardsDetails.length; i++) {
+                        var d = standardsDetails[i];
+                        html += '<tr>';
+                        html += '<td><strong>' + (d.name || '—') + '</strong></td>';
+                        html += '<td>' + (d.matchedAs || '—') + '</td>';
+                        html += '<td style="font-size:12px;color:#6b7280;max-width:300px;">' + ((d.context || '').substring(0, 150)) + ((d.context || '').length > 150 ? '...' : '') + '</td>';
+                        html += '</tr>';
+                    }
+                    html += '</tbody></table>';
+                }
+
+                html += '</div></details>';
+            }
+
+            html += '</div>';
+            resultDiv.innerHTML = html;
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---- Отображение множественных результатов ----
+        function displayMultiResult(allPdfs) {
+            if (!allPdfs || allPdfs.length === 0) {
+                showError('Нет данных для отображения');
+                return;
+            }
+
+            var allFound = new Set();
+            var allMissing = new Set();
+            var allStandards = new Set();
+            var allLimitViolations = [];
+            var allPesticideChecks = [];
+            var allMissingGroups = [];
+            var allGroups = {};
+            var totalIndicators = 0;
+            var totalStandards = 0;
+
+            for (var i = 0; i < allPdfs.length; i++) {
+                var pdf = allPdfs[i];
+                var found = safeGet(pdf, 'foundIndicators', []);
+                var missing = safeGet(pdf, 'missingIndicators', []);
+                var standards = safeGet(pdf, 'foundStandards', []);
+                var violations = safeGet(pdf, 'limitViolations', []);
+                var pesticides = safeGet(pdf, 'pesticideChecks', []);
+                var missingGroups = safeGet(pdf, 'missingGroups', []);
+                var groups = safeGet(pdf, 'groupCoverage', {});
+
+                for (var j = 0; j < found.length; j++) allFound.add(found[j]);
+                for (var j = 0; j < missing.length; j++) allMissing.add(missing[j]);
+                for (var j = 0; j < standards.length; j++) allStandards.add(standards[j]);
+                if (violations.length > 0) {
+                    for (var j = 0; j < violations.length; j++) {
+                        allLimitViolations.push(violations[j]);
+                    }
+                }
+                if (pesticides.length > 0) {
+                    for (var j = 0; j < pesticides.length; j++) {
+                        allPesticideChecks.push(pesticides[j]);
+                    }
+                }
+                if (missingGroups.length > 0) {
+                    for (var j = 0; j < missingGroups.length; j++) {
+                        allMissingGroups.push(missingGroups[j]);
+                    }
+                }
+                for (var group in groups) {
+                    if (!allGroups[group]) allGroups[group] = [];
+                    allGroups[group] = allGroups[group].concat(groups[group]);
+                }
+
+                totalIndicators = Math.max(totalIndicators, safeGet(pdf, 'totalIndicators', 0));
+                totalStandards = Math.max(totalStandards, safeGet(pdf, 'totalStandards', 0));
+            }
+
+            // Уникализация групп
+            for (var group in allGroups) {
+                allGroups[group] = [...new Set(allGroups[group])];
+            }
+
+            var overallStatus = (allMissing.size > 0 || allLimitViolations.length > 0) ? 'failed' : 'passed';
+
+            var html = '';
+            html += '<div class="result-card ' + getStatusClass(overallStatus) + ' fade-in">';
+            html += '<div class="status-row">';
+            html += '<span class="status-badge ' + getStatusClass(overallStatus) + '">';
+            html += getStatusText(overallStatus);
+            html += '<span class="ai-tag">📚 ' + allPdfs.length + ' протоколов</span>';
+            html += '</span>';
+            html += '<span style="font-size:13px;color:#6b7280;">' + new Date().toLocaleTimeString() + '</span>';
+            html += '</div>';
+
+            html += '<div class="info-grid">';
+            html += '<div class="info-item"><span class="label">📄 Протоколов:</span><span class="value">' + allPdfs.length + '</span></div>';
+            html += '<div class="info-item"><span class="label">🌾 Культура:</span><span class="value">' + safeGet(allPdfs[0], 'detectedCrop', 'не определена') + '</span></div>';
+            html += '<div class="info-item"><span class="label">🎯 Цель:</span><span class="value">' + (safeGet(allPdfs[0], 'detectedPurpose', 'не указана') === 'food' ? 'Пищевые' : 'Кормовые') + '</span></div>';
+            html += '</div>';
+
+            html += '<div class="stats-grid">';
+            html += '<div class="stat-item total"><span class="number">' + (allFound.size + allMissing.size) + '</span><span class="label">Всего показателей</span></div>';
+            html += '<div class="stat-item passed"><span class="number">' + allFound.size + '</span><span class="label">✅ Найдено</span></div>';
+            html += '<div class="stat-item failed"><span class="number">' + allMissing.size + '</span><span class="label">❌ Отсутствует</span></div>';
+            html += '<div class="stat-item warning"><span class="number">' + allStandards.size + '/' + totalStandards + '</span><span class="label">📚 ГОСТов</span></div>';
+            html += '</div>';
+
+            // Группы
+            html += displayGroups(allGroups, allMissingGroups);
+
+            html += '<div class="file-list-horizontal">';
+            for (var i = 0; i < allPdfs.length; i++) {
+                html += '<span class="file-tag-blue">📄 ' + safeGet(allPdfs[i], 'originalName', 'протокол') + '</span>';
+            }
+            html += '</div>';
+
+            // Превышения лимитов
+            if (allLimitViolations.length > 0) {
+                html += displayLimitViolations(allLimitViolations);
+            }
+
+            // Пестициды
+            if (allPesticideChecks.length > 0) {
+                html += displayPesticides(allPesticideChecks, safeGet(allPdfs[0], 'detectedPurpose', 'food'));
+            }
+
+            if (allFound.size > 0) {
+                html += '<div style="margin:12px 0;"><strong>✅ Найдены показатели (объединенные):</strong><div class="params-container">';
+                var foundArray = Array.from(allFound);
+                for (var i = 0; i < foundArray.length; i++) {
+                    html += '<span class="param-tag">' + foundArray[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (allMissing.size > 0) {
+                html += '<div style="margin:12px 0;"><strong>❌ Отсутствуют (объединенные):</strong><div class="params-container">';
+                var missingArray = Array.from(allMissing);
+                for (var i = 0; i < missingArray.length; i++) {
+                    html += '<span class="param-tag missing">' + missingArray[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (allStandards.size > 0) {
+                html += '<div style="margin:12px 0;"><strong>📚 Найдены ГОСТы (объединенные):</strong><div class="params-container">';
+                var standardsArray = Array.from(allStandards);
+                for (var i = 0; i < standardsArray.length; i++) {
+                    html += '<span class="param-tag" style="background:#e8f0fe;color:#0f3460;">' + standardsArray[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (allPdfs.length > 1) {
+                html += '<div class="tabs">';
+                for (var i = 0; i < allPdfs.length; i++) {
+                    var pdfName = safeGet(allPdfs[i], 'originalName', 'Протокол ' + (i+1));
+                    if (pdfName.length > 20) pdfName = pdfName.substring(0, 20);
+                    html += '<button class="tab-btn ' + (i === 0 ? 'active' : '') + '" onclick="showTab(' + i + ')">📄 ' + pdfName + '</button>';
+                }
+                html += '</div>';
+                for (var i = 0; i < allPdfs.length; i++) {
+                    html += '<div class="tab-content ' + (i === 0 ? 'active' : '') + '" id="tab-' + i + '">';
+                    html += renderSingleProtocolPreview(allPdfs[i]);
+                    html += '</div>';
+                }
+            }
+
+            html += '</div>';
+            resultDiv.innerHTML = html;
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---- Рендер одного протокола для вкладки ----
+        function renderSingleProtocolPreview(data) {
+            var found = safeGet(data, 'foundIndicators', []);
+            var missing = safeGet(data, 'missingIndicators', []);
+            var standards = safeGet(data, 'foundStandards', []);
+            var status = safeGet(data, 'status', 'warning');
+            var aiResult = safeGet(data, 'aiResult', null);
+            var uncertaintyCheck = safeGet(data, 'uncertaintyCheck', null);
+            var limitViolations = safeGet(data, 'limitViolations', []);
+            var parsedValues = safeGet(data, 'parsedValues', []);
+            var pesticideChecks = safeGet(data, 'pesticideChecks', []);
+            var missingGroups = safeGet(data, 'missingGroups', []);
+            var ocrUsed = safeGet(data, 'ocrUsed', false);
+
+            var html = '<div style="padding:8px 0;">';
+            html += '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;">';
+            html += '<span>📊 Статус: <strong>' + getStatusText(status) + '</strong></span>';
+            html += '<span>✅ Найдено: ' + found.length + '</span>';
+            html += '<span>❌ Отсутствует: ' + missing.length + '</span>';
+            html += '<span>📚 ГОСТов: ' + standards.length + '</span>';
+            if (ocrUsed) {
+                html += '<span class="ocr-badge">🔍 OCR</span>';
+            }
+            html += '</div>';
+
+            if (limitViolations.length > 0) {
+                html += '<div style="margin:6px 0;background:#fdf0f0;padding:8px 12px;border-radius:8px;">';
+                html += '<strong>⚠️ Превышений: ' + limitViolations.length + '</strong>';
+                html += '</div>';
+            }
+
+            if (pesticideChecks.length > 0) {
+                html += '<div style="margin:6px 0;background:#f0edff;padding:8px 12px;border-radius:8px;">';
+                html += '<strong>🧪 Пестицидов: ' + pesticideChecks.length + '</strong>';
+                html += '</div>';
+            }
+
+            if (missingGroups.length > 0) {
+                html += '<div style="margin:6px 0;background:#fdebd0;padding:8px 12px;border-radius:8px;">';
+                html += '<strong>⚠️ Отсутствуют группы методик: ' + missingGroups.length + '</strong>';
+                html += '</div>';
+            }
+
+            if (parsedValues.length > 0) {
+                html += '<div style="margin:6px 0;font-size:13px;">';
+                html += '<strong>📊 Распознано значений:</strong> ' + parsedValues.length;
+                html += '</div>';
+            }
+
+            if (found.length > 0) {
+                html += '<div style="margin:6px 0;"><strong>Найдены:</strong><div class="params-container">';
+                for (var i = 0; i < found.length; i++) {
+                    html += '<span class="param-tag">' + found[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (missing.length > 0) {
+                html += '<div style="margin:6px 0;"><strong>Отсутствуют:</strong><div class="params-container">';
+                for (var i = 0; i < missing.length; i++) {
+                    html += '<span class="param-tag missing">' + missing[i] + '</span>';
+                }
+                html += '</div></div>';
+            }
+
+            if (uncertaintyCheck) {
+                html += '<div style="margin:6px 0;font-size:13px;">';
+                if (uncertaintyCheck.hasViolations) {
+                    html += '⚠️ ' + uncertaintyCheck.violations.length + ' показателей без погрешности';
+                } else if (uncertaintyCheck.hasWarnings) {
+                    html += '⚠️ ' + uncertaintyCheck.warnings.length + ' предупреждений по погрешности';
+                } else {
+                    html += '✅ Все показатели с погрешностью';
+                }
+                html += '</div>';
+            }
+
+            if (aiResult) {
+                html += '<div class="ai-block" style="margin-top:8px;padding:10px 14px;">';
+                html += '<p style="font-size:13px;">' + (aiResult.summary || 'AI анализ выполнен') + '</p>';
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // ---- Показать ошибку ----
+        function showError(message) {
+            resultDiv.innerHTML = '<div class="result-card failed fade-in">' +
+                '<div class="error-box">' +
+                '<h4>❌ Ошибка</h4>' +
+                '<p>' + message + '</p>' +
+                '<button onclick="clearAll()" style="margin-top:10px;padding:6px 16px;background:#e74c3c;color:white;border:none;border-radius:6px;cursor:pointer;">Попробовать снова</button>' +
+                '</div></div>';
+            resultDiv.style.display = 'block';
+        }
+
+        // ---- Переключение вкладок ----
+        window.showTab = function(idx) {
+            var tabs = document.querySelectorAll('.tab-content');
+            for (var i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+            var btns = document.querySelectorAll('.tab-btn');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.remove('active');
+            }
+
+            var tab = document.getElementById('tab-' + idx);
+            if (tab) tab.classList.add('active');
+
+            if (btns[idx]) btns[idx].classList.add('active');
+        };
+
+        console.log('🚀 Анализатор протоколов загружен (v3.0.0)');
+        console.log('📅 ' + new Date().toLocaleString());
+        console.log('📊 Новые функции: группы показателей, пестициды, проверка по Решению №134');
+    </script>
+
+</body>
+</html>
